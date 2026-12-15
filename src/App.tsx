@@ -10,6 +10,7 @@ import { studioAudio } from './engine/audioEngine';
 import { SceneBackdrop } from './components/SceneBackdrop';
 import { StudioHUD } from './components/StudioHUD';
 import { CastDirectoryModal } from './components/CastDirectoryModal';
+import { ExerciseLibraryModal } from './components/ExerciseLibraryModal';
 import { ActLobby } from './components/ActLobby';
 import { ActWarmup } from './components/ActWarmup';
 import { ActCircuit } from './components/ActCircuit';
@@ -24,6 +25,7 @@ export default function App() {
   const [stats, setStats] = useState<SessionStats>(INITIAL_SESSION_STATS);
   const [muted, setMuted] = useState(false);
   const [castOpen, setCastOpen] = useState(false);
+  const [exerciseLibraryOpen, setExerciseLibraryOpen] = useState(false);
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -177,6 +179,10 @@ export default function App() {
           studioAudio.playSoftClick();
           setCastOpen(true);
         }}
+        onOpenExerciseLibrary={() => {
+          studioAudio.playSoftClick();
+          setExerciseLibraryOpen(true);
+        }}
       />
 
       <main className="relative z-10">
@@ -239,6 +245,11 @@ export default function App() {
         open={castOpen}
         onClose={() => setCastOpen(false)}
         selectedMentorId={profile.mentorId}
+      />
+
+      <ExerciseLibraryModal
+        open={exerciseLibraryOpen}
+        onClose={() => setExerciseLibraryOpen(false)}
       />
     </div>
   );

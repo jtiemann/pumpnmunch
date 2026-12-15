@@ -13,6 +13,7 @@ import { COACHES, MENTORS } from '../engine/cast';
 import { WARMUP_MOVES } from '../engine/exercises';
 import { studioAudio } from '../engine/audioEngine';
 import { AvatarPortrait } from './AvatarPortrait';
+import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 
 interface ActWarmupProps {
   profile: MemberProfile;
@@ -299,8 +300,19 @@ export const ActWarmup: React.FC<ActWarmupProps> = ({
               {currentMove.cue}
             </p>
 
+            {/* Real Live-Action Warm-Up Form Video */}
+            <div className="mt-5 w-full max-w-lg">
+              <ExerciseVideoPlayer
+                src={currentMove.videoSrc}
+                title={currentMove.name}
+                subtitle={currentMove.videoLabel}
+                badgeText="Warm-Up Form Video"
+                compact
+              />
+            </div>
+
             {/* Interactive SVG Breathing Ring */}
-            <div className="relative my-8 flex items-center justify-center">
+            <div className="relative my-5 flex items-center justify-center">
               <div
                 className="absolute rounded-full bg-emerald-400/15 blur-2xl transition-all duration-150"
                 style={{

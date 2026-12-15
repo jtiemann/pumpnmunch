@@ -6,6 +6,7 @@ import {
   Radio,
   Sparkles,
   Users,
+  Video,
   Volume2,
   VolumeX,
   UtensilsCrossed,
@@ -25,6 +26,7 @@ interface StudioHUDProps {
   onToggleMute: () => void;
   onToggleFollowAlong: () => void;
   onOpenCast: () => void;
+  onOpenExerciseLibrary: () => void;
   onJumpAct?: (act: ActId) => void;
 }
 
@@ -46,6 +48,7 @@ export const StudioHUD: React.FC<StudioHUDProps> = ({
   onToggleMute,
   onToggleFollowAlong,
   onOpenCast,
+  onOpenExerciseLibrary,
 }) => {
   const mentor = MENTORS[profile.mentorId];
   const credits = getAvailableCredits(stats);
@@ -211,6 +214,17 @@ export const StudioHUD: React.FC<StudioHUDProps> = ({
             <span className="hidden md:inline">
               {profile.followAlongMode ? 'Follow-Along ON' : 'Follow-Along'}
             </span>
+          </button>
+
+          {/* Exercise Video Library */}
+          <button
+            type="button"
+            onClick={onOpenExerciseLibrary}
+            className="flex items-center gap-1.5 rounded-full glass-pill px-3 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-300/40 hover:text-amber-100"
+            title="Watch real HD demo videos for every exercise and joint-safe swap"
+          >
+            <Video className="h-3.5 w-3.5 text-amber-300" />
+            <span className="hidden sm:inline">Videos</span>
           </button>
 
           {/* Meet the Cast */}

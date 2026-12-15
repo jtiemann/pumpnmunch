@@ -75,6 +75,8 @@ export interface WarmupMove {
   cue: string;
   holdSeconds: number;
   points: number;
+  videoSrc: string;
+  videoLabel: string;
 }
 
 export interface CircuitStation {
@@ -92,6 +94,8 @@ export interface CircuitStation {
   instruction: string;
   swapInstruction: string;
   muscleFocus: string;
+  videoSrc: string;
+  swapVideoSrc: string;
 }
 
 export interface MunchItem {

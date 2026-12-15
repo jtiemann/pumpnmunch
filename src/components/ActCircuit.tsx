@@ -15,6 +15,7 @@ import { COACHES, MENTORS, TEAM_PODS } from '../engine/cast';
 import { CIRCUIT_STATIONS } from '../engine/exercises';
 import { studioAudio } from '../engine/audioEngine';
 import { AvatarPortrait } from './AvatarPortrait';
+import { ExerciseVideoPlayer } from './ExerciseVideoPlayer';
 import { FollowAlongStationPacer } from './FollowAlongStationPacer';
 
 interface ActCircuitProps {
@@ -669,10 +670,25 @@ export const ActCircuit: React.FC<ActCircuitProps> = ({
               </span>
             </div>
           )}
+
+          {/* Real Live-Action Exercise Video Demo (switches immediately on Joint-Safe Swap) */}
+          {!stationDone && (
+            <div className="mt-4">
+              <ExerciseVideoPlayer
+                src={isSwapped ? station.swapVideoSrc : station.videoSrc}
+                title={isSwapped ? station.swapName : station.name}
+                subtitle={`${coach.name} • ${station.muscleFocus}`}
+                badgeText={
+                  isSwapped ? 'Joint-Safe Swap Demo' : 'Real Exercise Video'
+                }
+                compact
+              />
+            </div>
+          )}
         </div>
 
         {/* Center Tactile Gameplay Stage */}
-        <div className="my-7 flex flex-col items-center justify-center rounded-3xl border border-stone-700/60 bg-stone-950/60 px-5 py-8 sm:px-8">
+        <div className="my-5 flex flex-col items-center justify-center rounded-3xl border border-stone-700/60 bg-stone-950/60 px-5 py-6 sm:px-8">
           {!stationDone ? (
             profile.followAlongMode ? (
               <FollowAlongStationPacer
