@@ -8,9 +8,10 @@ import {
   Pause,
   Play,
   Sparkles,
+  Volume2,
 } from 'lucide-react';
 import { COACHES, MENTORS, TEAM_PODS } from '../engine/cast';
-import { studioAudio } from '../engine/audioEngine';
+import { studioAudio, type VoiceSpeakerId } from '../engine/audioEngine';
 import { AvatarPortrait } from './AvatarPortrait';
 import type { CoachId, MentorId } from '../engine/types';
 
@@ -178,6 +179,9 @@ export const LivingStudioFloor: React.FC<LivingStudioFloorProps> = ({
   const [cutProgress, setCutProgress] = useState(0);
   const [studioClockMin, setStudioClockMin] = useState(8 * 60 + 24);
   const [sessionPointsPool, setSessionPointsPool] = useState(2480);
+  const [soundReady, setSoundReady] = useState(
+    () => studioAudio.isUnlocked() && !studioAudio.isMuted()
+  );
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const activeCam = CINEMA_CAMERAS[activeIdx];
@@ -185,6 +189,42 @@ export const LivingStudioFloor: React.FC<LivingStudioFloorProps> = ({
   const mentor = MENTORS[activeCam.mentorId];
   const currentCaption =
     activeCam.captions[captionIdx % activeCam.captions.length];
+
+  const captionSpeakerId: VoiceSpeakerId = (() => {
+    const s = currentCaption.speaker.toLowerCase();
+    if (s.includes('bob')) return 'bob';
+    if (s.includes('jon')) return 'jon';
+    if (s.includes('josh')) return 'josh';
+    if (s.includes('larry')) return 'larry';
+    if (s.includes('marla')) return 'marla';
+    if (s.includes('brigitte')) return 'brigitte';
+    if (s.includes('katy')) return 'katy';
+    return 'david';
+  })();
+
+  useEffect(() => {
+    return studioAudio.subscribe(() => {
+      setSoundReady(studioAudio.isUnlocked() && !studioAudio.isMuted());
+    });
+  }, []);
+
+  // Speak documentary coach/mentor caption aloud whenever unlocked & active
+  useEffect(() => {
+    if (soundReady && studioAudio.isVoiceEnabled()) {
+      studioAudio.speak(currentCaption.line, captionSpeakerId);
+    }
+    return () => {
+      studioAudio.stopSpeech();
+    };
+  }, [activeIdx, captionIdx, soundReady, currentCaption.line, captionSpeakerId]);
+
+  const handleEnableSound = () => {
+    studioAudio.unlockAndStartAmbience();
+    setSoundReady(true);
+    setTimeout(() => {
+      studioAudio.speak(currentCaption.line, captionSpeakerId);
+    }, 120);
+  };
 
   // Documentary auto-cut timer + calm studio clock
   useEffect(() => {
@@ -307,6 +347,17 @@ export const LivingStudioFloor: React.FC<LivingStudioFloorProps> = ({
 
             {/* Minimal Film Controls */}
             <div className="flex items-center gap-1.5">
+              {!soundReady && (
+                <button
+                  type="button"
+                  onClick={handleEnableSound}
+                  className="pulse-ring-amber flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1.5 text-[11px] font-extrabold text-stone-950 shadow-lg transition hover:brightness-105"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>Turn On Studio Sound &amp; Voice</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

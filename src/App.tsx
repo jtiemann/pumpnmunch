@@ -24,6 +24,7 @@ export default function App() {
   const [profile, setProfile] = useState<MemberProfile>(DEFAULT_PROFILE);
   const [stats, setStats] = useState<SessionStats>(INITIAL_SESSION_STATS);
   const [muted, setMuted] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [castOpen, setCastOpen] = useState(false);
   const [exerciseLibraryOpen, setExerciseLibraryOpen] = useState(false);
 
@@ -31,6 +32,15 @@ export default function App() {
     const next = !muted;
     setMuted(next);
     studioAudio.setMuted(next);
+  };
+
+  const handleToggleVoice = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    studioAudio.setVoiceEnabled(next);
+    if (next && !muted) {
+      studioAudio.unlockAndStartAmbience();
+    }
   };
 
   const handleUpdateProfile = (patch: Partial<MemberProfile>) => {
@@ -162,6 +172,7 @@ export default function App() {
       <StudioHUD
         mode={mode}
         onChangeMode={(nextMode) => {
+          studioAudio.unlockAndStartAmbience();
           studioAudio.playSoftClick();
           setMode(nextMode);
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -170,7 +181,9 @@ export default function App() {
         profile={profile}
         stats={stats}
         muted={muted}
+        voiceEnabled={voiceEnabled}
         onToggleMute={handleToggleMute}
+        onToggleVoice={handleToggleVoice}
         onToggleFollowAlong={() => {
           studioAudio.playSoftClick();
           handleUpdateProfile({ followAlongMode: !profile.followAlongMode });

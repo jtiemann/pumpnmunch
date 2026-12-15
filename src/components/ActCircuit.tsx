@@ -129,6 +129,11 @@ export const ActCircuit: React.FC<ActCircuitProps> = ({
     setCoachBanner(`${c.name}: "${c.tagline}"`);
     setHighFiveOffer(false);
     setMentorLine(null);
+    studioAudio.speak(
+      `${CIRCUIT_STATIONS[stationIdx].name}. ${c.tagline}`,
+      CIRCUIT_STATIONS[stationIdx].coachId
+    );
+    return () => studioAudio.stopSpeech();
   }, [stationIdx]);
 
   const finishRep = useCallback(
@@ -429,6 +434,7 @@ export const ActCircuit: React.FC<ActCircuitProps> = ({
     setSwappedStations((prev) => ({ ...prev, [station.id]: true }));
     onUseJointSwap(station.swapName);
     setCoachBanner(`${coach.name}: "${coach.swapCallout}"`);
+    studioAudio.speak(coach.swapCallout, station.coachId);
   };
 
   const handleAcceptHighFive = () => {

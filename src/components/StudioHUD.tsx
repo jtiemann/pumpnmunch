@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Activity,
+  AudioLines,
   Flame,
   Heart,
   Radio,
@@ -23,7 +24,9 @@ interface StudioHUDProps {
   profile: MemberProfile;
   stats: SessionStats;
   muted: boolean;
+  voiceEnabled: boolean;
   onToggleMute: () => void;
+  onToggleVoice: () => void;
   onToggleFollowAlong: () => void;
   onOpenCast: () => void;
   onOpenExerciseLibrary: () => void;
@@ -45,7 +48,9 @@ export const StudioHUD: React.FC<StudioHUDProps> = ({
   profile,
   stats,
   muted,
+  voiceEnabled,
   onToggleMute,
+  onToggleVoice,
   onToggleFollowAlong,
   onOpenCast,
   onOpenExerciseLibrary,
@@ -237,12 +242,36 @@ export const StudioHUD: React.FC<StudioHUDProps> = ({
             <span className="hidden sm:inline">Cast</span>
           </button>
 
+          {/* Coach Voice Toggle */}
+          <button
+            type="button"
+            onClick={onToggleVoice}
+            aria-label={voiceEnabled ? 'Mute coach voices' : 'Enable coach voices'}
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
+              voiceEnabled && !muted
+                ? 'border border-amber-300/45 bg-amber-500/20 text-amber-100'
+                : 'glass-pill text-stone-400 hover:text-stone-200'
+            }`}
+            title={
+              voiceEnabled
+                ? 'Coach & Mentor Voice Narration ON (click to turn off)'
+                : 'Turn ON Spoken Coach & Mentor Voices'
+            }
+          >
+            <AudioLines
+              className={`h-3.5 w-3.5 ${
+                voiceEnabled && !muted ? 'text-amber-300' : 'text-stone-500'
+              }`}
+            />
+            <span className="hidden lg:inline">Voice</span>
+          </button>
+
           {/* Audio Toggle */}
           <button
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute studio audio' : 'Mute studio audio'}
             className="flex h-8 w-8 items-center justify-center rounded-full glass-pill text-stone-200 transition hover:border-amber-300/40 hover:text-amber-200"
-            title={muted ? 'Unmute Studio Audio' : 'Mute Studio Audio'}
+            title={muted ? 'Unmute Studio Sound & Lounge Music' : 'Mute Studio Sound'}
           >
             {muted ? (
               <VolumeX className="h-4 w-4 text-stone-400" />

@@ -95,6 +95,11 @@ export const ActWarmup: React.FC<ActWarmupProps> = ({
     setProgress(0);
     setHolding(false);
     setHandsFreeRunning(false);
+    const mv = WARMUP_MOVES[moveIdx];
+    if (mv) {
+      studioAudio.speak(`${mv.name}. ${mv.cue}`, 'bob');
+    }
+    return () => studioAudio.stopSpeech();
   }, [moveIdx, isFollowAlong]);
 
   useEffect(() => {

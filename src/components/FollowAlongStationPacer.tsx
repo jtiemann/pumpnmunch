@@ -49,13 +49,21 @@ export const FollowAlongStationPacer: React.FC<
           const secMark = Math.floor(next);
           if (secMark > lastCueRef.current && next < durationSec) {
             lastCueRef.current = secMark;
-            if (secMark === 0 || secMark === 3 || secMark === 4) {
+            if (secMark === 0) {
               studioAudio.playCadenceTick();
+              studioAudio.speak('Lower slowly, three, two, one.', station.coachId);
+            } else if (secMark === 3) {
+              studioAudio.playCadenceTick();
+              studioAudio.speak('Hold.', station.coachId);
+            } else if (secMark === 4) {
+              studioAudio.playCadenceTick();
+              studioAudio.speak('Drive up smoothly.', station.coachId);
             }
           }
         } else if (station.mechanic === 'core-balance') {
           if (prev < 15 && next >= 15) {
             studioAudio.playSwapChime();
+            studioAudio.speak('Halfway there! Switch sides smoothly.', station.coachId);
           }
         } else if (station.mechanic === 'zone2-cadence') {
           const beat = Math.floor(next / 3);

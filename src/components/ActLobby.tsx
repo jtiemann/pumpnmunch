@@ -456,6 +456,7 @@ export const ActLobby: React.FC<ActLobbyProps> = ({
           <button
             type="button"
             onClick={() => {
+              studioAudio.unlockAndStartAmbience();
               studioAudio.playCelebration();
               onBeginSession();
             }}
