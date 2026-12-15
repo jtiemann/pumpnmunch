@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #14110f;
+    color: #f6f2eb;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Warm cinema glassmorphism */
+.glass-panel {
+  background: linear-gradient(145deg, rgba(24, 20, 17, 0.78), rgba(18, 15, 13, 0.86));
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(245, 226, 196, 0.14);
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 245, 230, 0.08);
+}
+
+.glass-pill {
+  background: rgba(24, 20, 17, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(245, 226, 196, 0.16);
+}
+
+/* Subtle cinema breathing & floating point bursts */
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.88);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -56px) scale(0.98);
+  }
+}
+
+.animate-float-points {
+  animation: floatUpFade 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes subtleZoom {
+  0% {
+    transform: scale(1.03);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1.03);
+  }
+}
+
+.cinema-ken-burns {
+  animation: subtleZoom 28s ease-in-out infinite;
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(245, 158, 11, 0);
+  }
+}
+
+.pulse-ring-amber {
+  animation: pulseRing 2.2s ease-in-out infinite;
+}
+
+/* Custom sleek scrollbars for menus */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 210, 165, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 210, 165, 0.38);
+}
