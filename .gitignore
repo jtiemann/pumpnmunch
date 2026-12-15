@@ -23,4 +23,5 @@ Thumbs.db
 .env
 .env.*
 .wrangler/
+.cloudflare/
 .dev.vars
