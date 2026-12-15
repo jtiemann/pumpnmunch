@@ -21,6 +21,7 @@ interface ActMunchBarProps {
   onOrderItem: (itemId: string, cost: number) => void;
   onBuyMentorTreat: () => void;
   onRestartSession: () => void;
+  onOpenLivingStudio: () => void;
 }
 
 export const ActMunchBar: React.FC<ActMunchBarProps> = ({
@@ -29,6 +30,7 @@ export const ActMunchBar: React.FC<ActMunchBarProps> = ({
   onOrderItem,
   onBuyMentorTreat,
   onRestartSession,
+  onOpenLivingStudio,
 }) => {
   const mentor = MENTORS[profile.mentorId];
   const larry = COACHES.larry;
@@ -429,20 +431,29 @@ export const ActMunchBar: React.FC<ActMunchBarProps> = ({
               </div>
             </div>
 
-            {/* Phase 2 Hook */}
-            <div className="glass-panel rounded-3xl border-amber-400/25 p-5">
-              <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Coming Next • Phase 2
+            {/* Phase 2 Live Launcher */}
+            <div className="glass-panel rounded-3xl border-emerald-400/35 p-5">
+              <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                Phase 2 • Now Live
               </span>
               <h4 className="mt-2 font-display text-lg font-semibold text-white">
                 Living Studio Simulation Mode
               </h4>
               <p className="mt-1 text-xs leading-relaxed text-stone-300">
-                Built on this same PumpNMunch engine: watch autonomous 40+
-                members, Coaches Bob, Jon, Josh &amp; Larry, and Mentors David,
-                Marla, Brigitte &amp; Katy run live studio pods and bistro rushes
-                in real time.
+                Watch autonomous 40+ members, Coaches Bob, Jon, Josh &amp; Larry,
+                and Mentors David, Marla, Brigitte &amp; Katy run live studio
+                pods and bistro rushes in real time.
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  studioAudio.playCelebration();
+                  onOpenLivingStudio();
+                }}
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 py-3 text-xs font-extrabold text-stone-950 shadow-lg transition hover:brightness-105"
+              >
+                Open Living Studio Floor →
+              </button>
             </div>
           </div>
         </div>

@@ -24,6 +24,7 @@ interface ActLobbyProps {
   profile: MemberProfile;
   onUpdateProfile: (patch: Partial<MemberProfile>) => void;
   onBeginSession: () => void;
+  onOpenLivingStudio: () => void;
 }
 
 const FOCUS_OPTIONS: { id: FocusGoal; label: string; desc: string }[] = [
@@ -61,6 +62,7 @@ export const ActLobby: React.FC<ActLobbyProps> = ({
   profile,
   onUpdateProfile,
   onBeginSession,
+  onOpenLivingStudio,
 }) => {
   const selectedMentor = MENTORS[profile.mentorId];
 
@@ -117,6 +119,21 @@ export const ActLobby: React.FC<ActLobbyProps> = ({
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              studioAudio.playSoftClick();
+              onOpenLivingStudio();
+            }}
+            className="mt-4 flex w-full items-center justify-between rounded-2xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-left text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/25"
+          >
+            <span className="flex items-center gap-2">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+              <span>Phase 2 Live: Watch &amp; Direct the Whole Studio Floor</span>
+            </span>
+            <ArrowRight className="h-4 w-4 text-emerald-300" />
+          </button>
         </div>
 
         {/* Selected Peer Mentor Live Greeting Card */}

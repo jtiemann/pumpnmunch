@@ -15,8 +15,10 @@ import { ActWarmup } from './components/ActWarmup';
 import { ActCircuit } from './components/ActCircuit';
 import { ActMilestone } from './components/ActMilestone';
 import { ActMunchBar } from './components/ActMunchBar';
+import { LivingStudioFloor } from './components/LivingStudioFloor';
 
 export default function App() {
+  const [mode, setMode] = useState<'member' | 'living'>('member');
   const [act, setAct] = useState<ActId>('lobby');
   const [profile, setProfile] = useState<MemberProfile>(DEFAULT_PROFILE);
   const [stats, setStats] = useState<SessionStats>(INITIAL_SESSION_STATS);
@@ -141,11 +143,27 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openLivingStudio = () => {
+    setMode('living');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openMemberSession = () => {
+    setMode('member');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="relative min-h-screen w-full text-stone-100">
-      <SceneBackdrop act={act} />
+      <SceneBackdrop act={mode === 'living' ? 'circuit' : act} />
 
       <StudioHUD
+        mode={mode}
+        onChangeMode={(nextMode) => {
+          studioAudio.playSoftClick();
+          setMode(nextMode);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         act={act}
         profile={profile}
         stats={stats}
@@ -162,50 +180,58 @@ export default function App() {
       />
 
       <main className="relative z-10">
-        {act === 'lobby' && (
-          <ActLobby
-            profile={profile}
-            onUpdateProfile={handleUpdateProfile}
-            onBeginSession={() => goAct('warmup')}
-          />
-        )}
+        {mode === 'living' ? (
+          <LivingStudioFloor onJumpToMemberMode={openMemberSession} />
+        ) : (
+          <>
+            {act === 'lobby' && (
+              <ActLobby
+                profile={profile}
+                onUpdateProfile={handleUpdateProfile}
+                onBeginSession={() => goAct('warmup')}
+                onOpenLivingStudio={openLivingStudio}
+              />
+            )}
 
-        {act === 'warmup' && (
-          <ActWarmup
-            profile={profile}
-            onAwardWarmupPoints={handleAwardWarmupPoints}
-            onUnlockLongevityMultiplier={handleUnlockLongevityMultiplier}
-            onCompleteWarmup={() => goAct('circuit')}
-          />
-        )}
+            {act === 'warmup' && (
+              <ActWarmup
+                profile={profile}
+                onAwardWarmupPoints={handleAwardWarmupPoints}
+                onUnlockLongevityMultiplier={handleUnlockLongevityMultiplier}
+                onCompleteWarmup={() => goAct('circuit')}
+              />
+            )}
 
-        {act === 'circuit' && (
-          <ActCircuit
-            profile={profile}
-            stats={stats}
-            onRecordRep={handleRecordRep}
-            onUseJointSwap={handleUseJointSwap}
-            onMentorHighFive={handleMentorHighFive}
-            onCompleteCircuit={() => goAct('milestone')}
-          />
-        )}
+            {act === 'circuit' && (
+              <ActCircuit
+                profile={profile}
+                stats={stats}
+                onRecordRep={handleRecordRep}
+                onUseJointSwap={handleUseJointSwap}
+                onMentorHighFive={handleMentorHighFive}
+                onCompleteCircuit={() => goAct('milestone')}
+              />
+            )}
 
-        {act === 'milestone' && (
-          <ActMilestone
-            profile={profile}
-            stats={stats}
-            onGoToMunchBar={() => goAct('munchbar')}
-          />
-        )}
+            {act === 'milestone' && (
+              <ActMilestone
+                profile={profile}
+                stats={stats}
+                onGoToMunchBar={() => goAct('munchbar')}
+              />
+            )}
 
-        {act === 'munchbar' && (
-          <ActMunchBar
-            profile={profile}
-            stats={stats}
-            onOrderItem={handleOrderItem}
-            onBuyMentorTreat={handleBuyMentorTreat}
-            onRestartSession={handleRestartSession}
-          />
+            {act === 'munchbar' && (
+              <ActMunchBar
+                profile={profile}
+                stats={stats}
+                onOrderItem={handleOrderItem}
+                onBuyMentorTreat={handleBuyMentorTreat}
+                onRestartSession={handleRestartSession}
+                onOpenLivingStudio={openLivingStudio}
+              />
+            )}
+          </>
         )}
       </main>
 

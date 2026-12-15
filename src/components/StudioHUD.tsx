@@ -3,6 +3,7 @@ import {
   Activity,
   Flame,
   Heart,
+  Radio,
   Sparkles,
   Users,
   Volume2,
@@ -15,6 +16,8 @@ import { getAvailableCredits } from '../engine/studioState';
 import { AvatarPortrait } from './AvatarPortrait';
 
 interface StudioHUDProps {
+  mode: 'member' | 'living';
+  onChangeMode: (mode: 'member' | 'living') => void;
   act: ActId;
   profile: MemberProfile;
   stats: SessionStats;
@@ -34,6 +37,8 @@ const STEPS: { id: ActId; label: string; short: string }[] = [
 ];
 
 export const StudioHUD: React.FC<StudioHUDProps> = ({
+  mode,
+  onChangeMode,
   act,
   profile,
   stats,
@@ -69,41 +74,71 @@ export const StudioHUD: React.FC<StudioHUDProps> = ({
           </div>
         </div>
 
-        {/* 5-Act Stepper */}
-        <nav
-          aria-label="Session progress"
-          className="hidden items-center gap-1.5 lg:flex"
-        >
-          {STEPS.map((step, idx) => {
-            const isActive = step.id === act;
-            const isDone = idx < currentIndex;
-            return (
-              <div
-                key={step.id}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
-                    : isDone
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'text-stone-400'
-                }`}
-              >
-                <span
-                  className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                    isActive
-                      ? 'bg-amber-400 text-stone-950'
-                      : isDone
-                        ? 'bg-emerald-400 text-stone-950'
-                        : 'bg-stone-700 text-stone-300'
-                  }`}
-                >
-                  {isDone ? '✓' : step.short}
-                </span>
-                <span>{step.label}</span>
-              </div>
-            );
-          })}
-        </nav>
+        {/* Mode Switcher + 5-Act Stepper */}
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center rounded-full border border-stone-700/80 bg-stone-900/80 p-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeMode('member')}
+              className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                mode === 'member'
+                  ? 'bg-amber-400 text-stone-950 shadow'
+                  : 'text-stone-300 hover:text-white'
+              }`}
+            >
+              My Session
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeMode('living')}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                mode === 'living'
+                  ? 'bg-emerald-400 text-stone-950 shadow'
+                  : 'text-stone-300 hover:text-white'
+              }`}
+            >
+              <Radio className="h-3 w-3" />
+              <span>Live Studio</span>
+            </button>
+          </div>
+
+          {mode === 'member' && (
+            <nav
+              aria-label="Session progress"
+              className="hidden items-center gap-1 xl:flex"
+            >
+              {STEPS.map((step, idx) => {
+                const isActive = step.id === act;
+                const isDone = idx < currentIndex;
+                return (
+                  <div
+                    key={step.id}
+                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
+                        : isDone
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : 'text-stone-400'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                        isActive
+                          ? 'bg-amber-400 text-stone-950'
+                          : isDone
+                            ? 'bg-emerald-400 text-stone-950'
+                            : 'bg-stone-700 text-stone-300'
+                      }`}
+                    >
+                      {isDone ? '✓' : step.short}
+                    </span>
+                    <span>{step.label}</span>
+                  </div>
+                );
+              })}
+            </nav>
+          )}
+        </div>
 
         {/* Right Controls: Points, Multiplier, Mentor, Cast & Sound */}
         <div className="flex items-center gap-2 sm:gap-2.5">
