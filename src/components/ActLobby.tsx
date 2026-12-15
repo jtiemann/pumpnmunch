@@ -130,7 +130,7 @@ export const ActLobby: React.FC<ActLobbyProps> = ({
           >
             <span className="flex items-center gap-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-              <span>Phase 2 Live: Watch &amp; Direct the Whole Studio Floor</span>
+              <span>Watch Live Studio Cameras • Real People &amp; Coaches on Floor</span>
             </span>
             <ArrowRight className="h-4 w-4 text-emerald-300" />
           </button>

@@ -431,28 +431,28 @@ export const ActMunchBar: React.FC<ActMunchBarProps> = ({
               </div>
             </div>
 
-            {/* Phase 2 Live Launcher */}
+            {/* Phase 2 Live Cinema Launcher */}
             <div className="glass-panel rounded-3xl border-emerald-400/35 p-5">
               <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-                Phase 2 • Now Live
+                Live Studio • Multi-Cam Film
               </span>
               <h4 className="mt-2 font-display text-lg font-semibold text-white">
-                Living Studio Simulation Mode
+                Watch the Studio Live Cameras
               </h4>
               <p className="mt-1 text-xs leading-relaxed text-stone-300">
-                Watch autonomous 40+ members, Coaches Bob, Jon, Josh &amp; Larry,
-                and Mentors David, Marla, Brigitte &amp; Katy run live studio
-                pods and bistro rushes in real time.
+                Step into our full-bleed multi-camera cinema view of real 40+
+                members stretching, lifting with coaches, rowing in Zone-2, and
+                relaxing over espresso.
               </p>
               <button
                 type="button"
                 onClick={() => {
-                  studioAudio.playCelebration();
+                  studioAudio.playSoftClick();
                   onOpenLivingStudio();
                 }}
                 className="mt-4 w-full rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 py-3 text-xs font-extrabold text-stone-950 shadow-lg transition hover:brightness-105"
               >
-                Open Living Studio Floor →
+                Watch Live Studio Cameras →
               </button>
             </div>
           </div>

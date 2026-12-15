@@ -1,821 +1,583 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
-  Award,
-  Bell,
-  Camera,
-  Clock,
-  Coffee,
-  Flame,
-  Hand,
-  Map as MapIcon,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Film,
+  Maximize2,
   Pause,
   Play,
-  ShieldCheck,
   Sparkles,
-  Trophy,
-  UserPlus,
-  Users,
-  UtensilsCrossed,
 } from 'lucide-react';
-import {
-  FLOOR_ZONES,
-  FLOOR_ZONE_LIST,
-  createInitialLivingStudio,
-  formatSimClock,
-  spawnNewcomerMember,
-  spotlightAgentBonus,
-  stepLivingStudio,
-  triggerBistroBatch,
-  triggerHighFiveWave,
-  triggerHuddleSurge,
-  type CameraRoomId,
-  type LivingStudioState,
-  type StudioAgent,
-} from '../engine/livingStudioEngine';
-import { TEAM_PODS } from '../engine/cast';
+import { COACHES, MENTORS, TEAM_PODS } from '../engine/cast';
 import { studioAudio } from '../engine/audioEngine';
 import { AvatarPortrait } from './AvatarPortrait';
+import type { CoachId, MentorId } from '../engine/types';
 
 interface LivingStudioFloorProps {
   onJumpToMemberMode: () => void;
 }
 
-const CAMERA_ROOMS: {
-  id: CameraRoomId;
-  label: string;
-  src: string;
-  objectPosition: string;
-  subtitle: string;
-}[] = [
+interface CinemaCamera {
+  id: 'turf' | 'coaching' | 'conditioning' | 'munchbar';
+  camNumber: string;
+  zoneTitle: string;
+  sceneHeadline: string;
+  videoSrc: string;
+  posterSrc: string;
+  coachId: CoachId;
+  mentorId: MentorId;
+  durationHintSec: number;
+  ambientNote: string;
+  captions: {
+    speaker: string;
+    role: string;
+    line: string;
+    creditNote: string;
+  }[];
+}
+
+const CINEMA_CAMERAS: CinemaCamera[] = [
   {
-    id: 'lobby',
-    label: 'Cam 1 • Reception Lobby',
-    src: '/assets/scene-lobby.jpg',
-    objectPosition: 'center center',
-    subtitle: 'Sunlit welcome desk & Peer Mentor greetings',
+    id: 'coaching',
+    camNumber: 'CAM 01',
+    zoneTitle: 'Strength Floor • Guided Coaching',
+    sceneHeadline: 'Controlled Strength & Form Supervision',
+    videoSrc: '/videos/cam-coaching.mp4',
+    posterSrc: '/assets/scene-pods.jpg',
+    coachId: 'jon',
+    mentorId: 'marla',
+    durationHintSec: 12,
+    ambientNote: 'Slow eccentric curls & posture cues • Zero-ego 40+ pacing',
+    captions: [
+      {
+        speaker: 'Coach Jon',
+        role: 'Strength & Form Coach',
+        line: 'Easy on the lowering phase—three full seconds down. Keep your elbows quiet and shoulders relaxed.',
+        creditNote: '+24 Form Credit • Smooth 3-1-2 Tempo',
+      },
+      {
+        speaker: 'Coach Jon',
+        role: 'Strength & Form Coach',
+        line: 'That’s the posture we want. We lift so carrying every grocery bag in one trip feels effortless at 75.',
+        creditNote: '+15 Joint-Care Bonus • Neutral Wrist Alignment',
+      },
+      {
+        speaker: 'Marla',
+        role: 'Peer Mentor (56)',
+        line: 'Look how steady that rep was—zero rush, all control. Two more like that and the brioche sliders are yours.',
+        creditNote: '+20 Mentor Buddy Credit • Silver Sleds Pod',
+      },
+    ],
   },
   {
     id: 'turf',
-    label: 'Cam 2 • Mobility Turf',
-    src: '/assets/scene-turf.jpg',
-    objectPosition: 'center center',
-    subtitle: 'Coach Bob’s 1.25× Longevity Warm-Up lane',
+    camNumber: 'CAM 02',
+    zoneTitle: 'Warm-Up & Mobility Studio',
+    sceneHeadline: 'Morning Joint Prep & Dynamic Mobility',
+    videoSrc: '/videos/cam-turf.mp4',
+    posterSrc: '/assets/scene-turf.jpg',
+    coachId: 'bob',
+    mentorId: 'brigitte',
+    durationHintSec: 14,
+    ambientNote: 'Unhurried morning mobility • Unlocking 1.25× Longevity Credit',
+    captions: [
+      {
+        speaker: 'Coach Bob',
+        role: 'Mobility & Joint-Care Coach',
+        line: 'No rushing on the warm-up floor. Breathe into the ribs, let the shoulders drop, and wake up the hips.',
+        creditNote: '+25 Warm-Up Credit • Joint Prep Phase',
+      },
+      {
+        speaker: 'Brigitte',
+        role: 'Peer Mentor (61)',
+        line: 'Five calm minutes here changes how your knees and back feel for the rest of the entire day.',
+        creditNote: '1.25× Longevity Multiplier Active',
+      },
+      {
+        speaker: 'Coach Bob',
+        role: 'Mobility & Joint-Care Coach',
+        line: 'Beautiful symmetry—smooth range of motion beats forcing a deep stretch every single morning.',
+        creditNote: '+30 Mobility Mastery • Morning Movers Pod',
+      },
+    ],
   },
   {
-    id: 'pods',
-    label: 'Cam 3 • Pump Pods Floor',
-    src: '/assets/scene-pods.jpg',
-    objectPosition: 'center center',
-    subtitle: 'Coaches Jon, Josh & Larry running 4 functional stations',
+    id: 'conditioning',
+    camNumber: 'CAM 03',
+    zoneTitle: 'Endurance & Zone-2 Conditioning',
+    sceneHeadline: 'Low-Impact Erg & Conversational Cardio',
+    videoSrc: '/videos/cam-conditioning.mp4',
+    posterSrc: '/assets/scene-pods.jpg',
+    coachId: 'josh',
+    mentorId: 'katy',
+    durationHintSec: 12,
+    ambientNote: 'Steady Zone-2 rowing cadence • Joint-friendly aerobic longevity',
+    captions: [
+      {
+        speaker: 'Coach Josh',
+        role: 'Team Pod & Conditioning Coach',
+        line: 'Legs first, then tall lean, then smooth pull to the ribs. Stay right in that conversational Zone-2 rhythm.',
+        creditNote: '+35 Zone-2 Sweet Spot Credit',
+      },
+      {
+        speaker: 'Katy',
+        role: 'Peer Mentor (48)',
+        line: 'Love this pace—steady heart rate, zero redlining, and our pod just crept ahead on the weekly board.',
+        creditNote: '+20 Team Consistency Bonus • Iron Sprouts',
+      },
+      {
+        speaker: 'Coach Josh',
+        role: 'Team Pod & Conditioning Coach',
+        line: 'Smooth recovery slide back in. Consistency wins every Tuesday—save the sprinting for the espresso line.',
+        creditNote: '+28 Aerobic Cadence Credit',
+      },
+    ],
   },
   {
     id: 'munchbar',
-    label: 'Cam 4 • Munch Bar & Table',
-    src: '/assets/scene-lobby.jpg',
-    objectPosition: '88% 45%',
-    subtitle: 'Brass espresso counter, brioche sliders & oak table chats',
+    camNumber: 'CAM 04',
+    zoneTitle: 'The Munch Bar & Sunlit Patio',
+    sceneHeadline: 'Post-Workout Espresso, Pastries & Conversation',
+    videoSrc: '/videos/cam-munchbar.mp4',
+    posterSrc: '/assets/scene-lobby.jpg',
+    coachId: 'larry',
+    mentorId: 'david',
+    durationHintSec: 11,
+    ambientNote: 'Earned Pump Points redeemed for warm croissants, sliders & espresso',
+    captions: [
+      {
+        speaker: 'David',
+        role: 'Peer Mentor (54)',
+        line: 'Honestly, half the reason my streak hit 142 sessions is sitting right here in the sun with fresh espresso afterward.',
+        creditNote: 'Redeemed 130 pts • Almond Croissant & Espresso',
+      },
+      {
+        speaker: 'Coach Larry',
+        role: 'Balance & Comeback Coach',
+        line: 'Show up, move well, earn your bite. Good company at this table keeps people coming back for years.',
+        creditNote: 'Redeemed 180 pts • Turkey Brioche Sliders',
+      },
+      {
+        speaker: 'David',
+        role: 'Peer Mentor (54)',
+        line: 'First round of recovery mocktails is on my mentor credits—see everyone back on the turf Thursday at eight.',
+        creditNote: 'Community Table • 142-Session Streak',
+      },
+    ],
   },
 ];
-
-const POD_COLORS: Record<string, string> = {
-  'morning-movers': 'bg-amber-400 text-stone-950 ring-amber-200/70',
-  'silver-sleds': 'bg-emerald-400 text-stone-950 ring-emerald-200/70',
-  'iron-sprouts': 'bg-orange-400 text-stone-950 ring-orange-200/70',
-};
-
-const ZONE_STYLE: Record<string, string> = {
-  lobby: 'border-amber-300/35 bg-amber-950/35 hover:border-amber-300/60',
-  turf: 'border-emerald-400/40 bg-emerald-950/45 hover:border-emerald-300/65',
-  pod1: 'border-amber-400/35 bg-stone-900/60 hover:border-amber-300/60',
-  pod2: 'border-amber-400/35 bg-stone-900/60 hover:border-amber-300/60',
-  pod3: 'border-sky-400/35 bg-sky-950/35 hover:border-sky-300/60',
-  pod4: 'border-orange-400/35 bg-orange-950/35 hover:border-orange-300/60',
-  munchbar: 'border-orange-400/45 bg-orange-950/45 hover:border-orange-300/70',
-  oaktable: 'border-rose-300/35 bg-stone-900/65 hover:border-rose-300/60',
-};
-
-const JOINT_LABELS: Record<string, string> = {
-  knees: 'Protect Knees',
-  shoulders: 'Easy on Shoulders',
-  lower_back: 'Lower Back Care',
-};
 
 export const LivingStudioFloor: React.FC<LivingStudioFloorProps> = ({
   onJumpToMemberMode,
 }) => {
-  const [sim, setSim] = useState<LivingStudioState>(() =>
-    createInitialLivingStudio()
-  );
-  const [paused, setPaused] = useState(false);
-  const [speed, setSpeed] = useState<1 | 2 | 4>(1);
-  const [viewMode, setViewMode] = useState<'floorplan' | 'cameras'>('floorplan');
-  const [activeCam, setActiveCam] = useState<CameraRoomId>('pods');
-  const [selectedAgentId, setSelectedAgentId] = useState<string>('coach-jon');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [autoCut, setAutoCut] = useState(true);
+  const [cleanCinema, setCleanCinema] = useState(false);
+  const [captionIdx, setCaptionIdx] = useState(0);
+  const [cutProgress, setCutProgress] = useState(0);
+  const [studioClockMin, setStudioClockMin] = useState(8 * 60 + 24);
+  const [sessionPointsPool, setSessionPointsPool] = useState(2480);
 
-  // Real-time simulation loop (10 Hz smooth tick)
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const activeCam = CINEMA_CAMERAS[activeIdx];
+  const coach = COACHES[activeCam.coachId];
+  const mentor = MENTORS[activeCam.mentorId];
+  const currentCaption =
+    activeCam.captions[captionIdx % activeCam.captions.length];
+
+  // Documentary auto-cut timer + calm studio clock
   useEffect(() => {
-    if (paused) return;
-    const interval = window.setInterval(() => {
-      setSim((prev) => stepLivingStudio(prev, 0.12 * speed));
-    }, 120);
-    return () => window.clearInterval(interval);
-  }, [paused, speed]);
+    const tickMs = 150;
+    const cutSeconds = activeCam.durationHintSec;
 
-  const selectedAgent: StudioAgent | undefined =
-    sim.agents.find((a) => a.id === selectedAgentId) ?? sim.agents[0];
+    const timer = window.setInterval(() => {
+      if (autoCut) {
+        setCutProgress((prev) => {
+          const next = prev + tickMs / (cutSeconds * 1000);
+          if (next >= 1) {
+            setActiveIdx((i) => (i + 1) % CINEMA_CAMERAS.length);
+            setCaptionIdx((c) => c + 1);
+            setSessionPointsPool((p) => p + 25);
+            return 0;
+          }
+          return next;
+        });
+      }
+    }, tickMs);
 
-  const memberCount = sim.agents.filter((a) => a.kind === 'member').length;
+    return () => window.clearInterval(timer);
+  }, [activeCam.durationHintSec, autoCut]);
 
-  const rankedPods = TEAM_PODS.map((pod) => ({
-    ...pod,
-    points: sim.podPoints[pod.id],
-  })).sort((a, b) => b.points - a.points);
-  const topPodPoints = Math.max(1, rankedPods[0]?.points ?? 1);
+  // Subtle caption rotation when locked on a single camera
+  useEffect(() => {
+    const captionTimer = window.setInterval(() => {
+      setCaptionIdx((c) => c + 1);
+      setStudioClockMin((m) => m + 1);
+      setSessionPointsPool((p) => p + 18);
+    }, 6500);
+    return () => window.clearInterval(captionTimer);
+  }, []);
 
-  const camConfig =
-    CAMERA_ROOMS.find((c) => c.id === activeCam) ?? CAMERA_ROOMS[2];
-  const agentsInActiveCam = sim.agents.filter(
-    (a) => FLOOR_ZONES[a.zone].cameraRoom === activeCam
-  );
+  const selectCamera = (idx: number) => {
+    studioAudio.playSoftClick();
+    setActiveIdx(idx);
+    setCutProgress(0);
+  };
+
+  const handleFullscreen = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const formattedClock = (() => {
+    const h24 = Math.floor(studioClockMin / 60) % 24;
+    const m = studioClockMin % 60;
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${h12}:${m.toString().padStart(2, '0')} ${h24 >= 12 ? 'PM' : 'AM'}`;
+  })();
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 pb-14 pt-4 sm:px-6">
-      {/* Top Studio Director Header & KPIs */}
-      <div className="glass-panel rounded-3xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                Phase 2 • Living Studio Simulation
-              </span>
-              {sim.huddleSurgeRemaining > 0 && (
-                <span className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-950">
-                  🔥 2× Pod Huddle Surge ({Math.ceil(sim.huddleSurgeRemaining)}s)
-                </span>
-              )}
-              {sim.bistroRushRemaining > 0 && (
-                <span className="rounded-full bg-orange-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-950">
-                  🥐 Fresh Bistro Batch ({Math.ceil(sim.bistroRushRemaining)}s)
-                </span>
-              )}
-            </div>
-            <h1 className="mt-2 font-display text-2xl font-semibold text-amber-50 sm:text-3xl">
-              PumpNMunch Live Floor &amp; Director Deck
-            </h1>
-            <p className="mt-0.5 text-xs text-stone-300">
-              Watch Coaches Bob, Jon, Josh &amp; Larry and Peer Mentors Marla,
-              Brigitte, Katy &amp; David run the morning session—or jump in as
-              Studio Director.
-            </p>
-          </div>
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-16 pt-4 sm:px-6">
+      {/* Full-Bleed Cinema Documentary Stage */}
+      <div
+        ref={stageRef}
+        className="relative overflow-hidden rounded-3xl border border-amber-200/15 bg-black shadow-2xl shadow-black/80"
+      >
+        <div className="relative aspect-[16/9] w-full max-h-[76vh] bg-black">
+          {/* Cross-fading Real Full HD 1080p Live-Action Cameras */}
+          {CINEMA_CAMERAS.map((cam, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <video
+                key={cam.id}
+                src={cam.videoSrc}
+                poster={cam.posterSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out ${
+                  isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                }`}
+                style={{
+                  filter: 'contrast(1.04) saturate(1.06) brightness(0.95)',
+                }}
+              />
+            );
+          })}
 
-          {/* Clock + Speed + Jump to Phase 1 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-2xl border border-stone-700/70 bg-stone-900/80 px-3.5 py-2 text-xs font-bold text-amber-200">
-              <Clock className="h-4 w-4 text-amber-400" />
-              <span className="font-mono">{formatSimClock(sim.simMinutes)}</span>
-            </div>
+          {/* Subtle Cinema Anamorphic Vignette (light touch so real people stay bright & crisp) */}
+          <div
+            className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-500 ${
+              cleanCinema ? 'opacity-20' : 'opacity-100'
+            }`}
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(10,8,7,0.52) 0%, rgba(10,8,7,0.04) 26%, rgba(10,8,7,0.08) 62%, rgba(10,8,7,0.78) 100%)',
+            }}
+          />
 
-            <div className="flex items-center rounded-2xl border border-stone-700/70 bg-stone-900/80 p-1">
+          {/* Top Cinema Bar: Live Camera Identity & Quiet Controls */}
+          <div className="absolute left-4 right-4 top-4 z-30 flex flex-wrap items-center justify-between gap-2 sm:left-6 sm:right-6 sm:top-5">
+            {!cleanCinema ? (
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-stone-100 backdrop-blur-md ring-1 ring-white/15">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+                  <span className="font-mono text-[11px] text-amber-200">
+                    {activeCam.camNumber}
+                  </span>
+                  <span className="text-white/40">•</span>
+                  <span>{activeCam.zoneTitle}</span>
+                </div>
+
+                <span className="hidden rounded-full bg-black/45 px-3 py-1.5 font-mono text-[11px] text-stone-200 backdrop-blur-md ring-1 ring-white/10 md:inline-block">
+                  {formattedClock} • MORNING SESSION
+                </span>
+              </div>
+            ) : (
+              <div />
+            )}
+
+            {/* Minimal Film Controls */}
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   studioAudio.playSoftClick();
-                  setPaused((p) => !p);
+                  setAutoCut((a) => !a);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-stone-200 transition hover:bg-stone-800 hover:text-amber-300"
-                title={paused ? 'Resume simulation' : 'Pause simulation'}
+                className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-stone-100 backdrop-blur-md ring-1 ring-white/15 transition hover:bg-black/75"
+                title={
+                  autoCut
+                    ? 'Pause automatic documentary camera cuts'
+                    : 'Resume automatic documentary camera cuts'
+                }
               >
-                {paused ? (
-                  <Play className="h-4 w-4" />
+                {autoCut ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5 text-amber-300" />
+                    <span className="hidden sm:inline">Auto-Cut On</span>
+                  </>
                 ) : (
-                  <Pause className="h-4 w-4" />
+                  <>
+                    <Play className="h-3.5 w-3.5 text-emerald-300" />
+                    <span className="hidden sm:inline">Locked Cam</span>
+                  </>
                 )}
               </button>
-              {([1, 2, 4] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    studioAudio.playSoftClick();
-                    setSpeed(s);
-                    setPaused(false);
-                  }}
-                  className={`rounded-xl px-2.5 py-1 text-xs font-bold transition ${
-                    !paused && speed === s
-                      ? 'bg-amber-400 text-stone-950'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  {s}×
-                </button>
-              ))}
-            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                studioAudio.playSoftClick();
-                onJumpToMemberMode();
-              }}
-              className="rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-xs font-extrabold text-stone-950 shadow-lg transition hover:brightness-105"
-            >
-              Play My Own Session →
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => {
+                  studioAudio.playSoftClick();
+                  setCleanCinema((c) => !c);
+                }}
+                className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-stone-100 backdrop-blur-md ring-1 ring-white/15 transition hover:bg-black/75"
+                title={
+                  cleanCinema ? 'Show documentary captions' : 'Pure cinema view'
+                }
+              >
+                {cleanCinema ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5 text-amber-300" />
+                    <span className="hidden sm:inline">Show Captions</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5 text-stone-300" />
+                    <span className="hidden sm:inline">Pure Film</span>
+                  </>
+                )}
+              </button>
 
-        {/* Live Studio KPI Ribbon */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-          <div className="rounded-2xl border border-stone-700/60 bg-stone-900/65 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-              <Users className="h-3.5 w-3.5 text-amber-300" />
-              <span>Members on Floor</span>
-            </div>
-            <div className="mt-0.5 font-display text-xl font-bold text-white">
-              {memberCount}{' '}
-              <span className="text-xs font-normal text-stone-400">
-                + 8 Staff/Mentors
-              </span>
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-stone-100 backdrop-blur-md ring-1 ring-white/15 transition hover:bg-black/75"
+                title="Fullscreen cinema view"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-stone-700/60 bg-stone-900/65 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-              <Flame className="h-3.5 w-3.5 text-amber-400" />
-              <span>Studio Points Today</span>
+          {/* Bottom Documentary Lower-Third Caption (subtle movie style, hidden in Pure Film mode) */}
+          {!cleanCinema && (
+            <div className="absolute bottom-5 left-4 right-4 z-30 flex flex-col justify-between gap-4 sm:bottom-7 sm:left-7 sm:right-7 md:flex-row md:items-end">
+              {/* Film-style Coach/Mentor Documentary Subtitle */}
+              <div className="max-w-2xl space-y-1.5">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300/95">
+                  <Film className="h-3.5 w-3.5" />
+                  <span>{activeCam.sceneHeadline}</span>
+                </div>
+                <p className="font-display text-lg font-medium leading-snug text-white drop-shadow-md sm:text-2xl">
+                  “{currentCaption.line}”
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5 text-xs text-stone-200/90">
+                  <span className="font-semibold text-amber-100">
+                    {currentCaption.speaker}
+                  </span>
+                  <span className="text-white/35">—</span>
+                  <span className="text-stone-300">{currentCaption.role}</span>
+                  <span className="hidden text-white/30 sm:inline">•</span>
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200 backdrop-blur-sm">
+                    {currentCaption.creditNote}
+                  </span>
+                </div>
+              </div>
+
+              {/* Quiet Studio Telemetry Corner */}
+              <div className="hidden shrink-0 rounded-2xl bg-black/50 px-4 py-3 text-right backdrop-blur-md ring-1 ring-white/12 lg:block">
+                <div className="text-[10px] font-semibold uppercase tracking-widest text-stone-400">
+                  Morning Studio Pool
+                </div>
+                <div className="mt-0.5 font-display text-2xl font-semibold tabular-nums text-amber-200">
+                  {sessionPointsPool.toLocaleString()}{' '}
+                  <span className="font-sans text-xs font-medium text-stone-300">
+                    pts
+                  </span>
+                </div>
+                <div className="text-[11px] text-stone-300/80">
+                  {activeCam.ambientNote}
+                </div>
+              </div>
             </div>
-            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-amber-300">
-              {sim.totalPointsToday.toLocaleString()}
-            </div>
+          )}
+
+          {/* Ultra-thin Documentary Auto-Cut Progress Hairline */}
+          <div className="absolute bottom-0 left-0 right-0 z-30 h-[2px] bg-white/10">
+            <div
+              className="h-full bg-amber-400/85 transition-all duration-150 ease-linear"
+              style={{ width: autoCut ? `${cutProgress * 100}%` : '0%' }}
+            />
           </div>
-
-          <div className="rounded-2xl border border-stone-700/60 bg-stone-900/65 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Joint Swaps Honored</span>
-            </div>
-            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-emerald-300">
-              {sim.swapsHonoredToday}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-stone-700/60 bg-stone-900/65 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-              <UtensilsCrossed className="h-3.5 w-3.5 text-orange-400" />
-              <span>Munch Treats Served</span>
-            </div>
-            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-orange-300">
-              {sim.treatsServedToday}
-            </div>
-          </div>
-
-          <div className="col-span-2 rounded-2xl border border-stone-700/60 bg-stone-900/65 px-3.5 py-2.5 sm:col-span-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-              <Sparkles className="h-3.5 w-3.5 text-rose-300" />
-              <span>Studio Vibe</span>
-            </div>
-            <div className="mt-0.5 font-display text-xl font-bold tabular-nums text-rose-200">
-              {sim.studioVibe}%
-            </div>
-          </div>
-        </div>
-
-        {/* Director Action Triggers */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-700/60 pt-3.5">
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-widest text-stone-400">
-            Director Controls:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              studioAudio.playCelebration();
-              setSim((s) => triggerHuddleSurge(s));
-            }}
-            className="flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-100 transition hover:bg-amber-500/25 active:scale-[0.98]"
-          >
-            <Bell className="h-3.5 w-3.5 text-amber-300" />
-            <span>Ring Pod Huddle (2× Pts)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              studioAudio.playBistroBell();
-              setSim((s) => triggerBistroBatch(s));
-            }}
-            className="flex items-center gap-1.5 rounded-xl border border-orange-400/40 bg-orange-500/15 px-3.5 py-2 text-xs font-bold text-orange-100 transition hover:bg-orange-500/25 active:scale-[0.98]"
-          >
-            <Coffee className="h-3.5 w-3.5 text-orange-300" />
-            <span>Fresh Croissant &amp; Slider Batch</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              studioAudio.playSwapChime();
-              setSim((s) => spawnNewcomerMember(s));
-            }}
-            className="flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.98]"
-          >
-            <UserPlus className="h-3.5 w-3.5 text-emerald-300" />
-            <span>Welcome New 40+ Member</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              studioAudio.playHighFive();
-              setSim((s) => triggerHighFiveWave(s));
-            }}
-            className="flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-bold text-sky-100 transition hover:bg-sky-500/25 active:scale-[0.98]"
-          >
-            <Hand className="h-3.5 w-3.5 text-sky-300" />
-            <span>Send Mentor High-Five Wave</span>
-          </button>
         </div>
       </div>
 
-      {/* Main Split: Left Studio Floor / Live Cameras, Right Inspector + Leaderboard + Feed */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Left Interactive Canvas / Cameras */}
-        <div className="glass-panel flex flex-col rounded-3xl p-4 sm:p-5 lg:col-span-8">
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 rounded-2xl border border-stone-700/70 bg-stone-900/80 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  studioAudio.playSoftClick();
-                  setViewMode('floorplan');
-                }}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                  viewMode === 'floorplan'
-                    ? 'bg-amber-400 text-stone-950 shadow'
-                    : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                <MapIcon className="h-3.5 w-3.5" />
-                <span>Live Architectural Floorplan</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  studioAudio.playSoftClick();
-                  setViewMode('cameras');
-                }}
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
-                  viewMode === 'cameras'
-                    ? 'bg-amber-400 text-stone-950 shadow'
-                    : 'text-stone-300 hover:text-white'
-                }`}
-              >
-                <Camera className="h-3.5 w-3.5" />
-                <span>Live Studio Cams</span>
-              </button>
-            </div>
+      {/* Multi-Camera Cinema Switcher Strip (4 Live Real-Video Thumbnails) */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {CINEMA_CAMERAS.map((cam, idx) => {
+          const isSelected = idx === activeIdx;
+          const camCoach = COACHES[cam.coachId];
+          return (
+            <button
+              key={cam.id}
+              type="button"
+              onClick={() => selectCamera(idx)}
+              className={`group relative overflow-hidden rounded-2xl border text-left transition ${
+                isSelected
+                  ? 'border-amber-400/80 ring-2 ring-amber-400/30'
+                  : 'border-stone-700/70 opacity-80 hover:border-amber-200/40 hover:opacity-100'
+              }`}
+            >
+              <div className="relative aspect-[16/9] w-full bg-stone-950">
+                <video
+                  src={cam.videoSrc}
+                  poster={cam.posterSrc}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/35" />
 
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-300">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200/60" />
-                Coaches
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-200/60" />
-                Mentors
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-stone-200" />
-                40+ Members (click anyone!)
-              </span>
-            </div>
+                <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-mono font-semibold text-stone-100 backdrop-blur">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isSelected ? 'animate-pulse bg-rose-500' : 'bg-stone-400'
+                    }`}
+                  />
+                  <span>{cam.camNumber}</span>
+                </div>
+
+                <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                  <div className="truncate text-xs font-bold text-white">
+                    {cam.zoneTitle}
+                  </div>
+                  <div className="truncate text-[11px] text-amber-200/90">
+                    {camCoach.name} on floor
+                  </div>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Editorial Studio Notes Below the Film (Clean, Magazine-Like, Non-Gamey) */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* On-Camera Coach & Peer Mentor Pair */}
+        <div className="glass-panel rounded-3xl p-6 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">
+              On Camera Right Now • {activeCam.zoneTitle}
+            </span>
+            <span className="text-xs text-stone-400">
+              40+ Form-First Club
+            </span>
           </div>
 
-          {viewMode === 'floorplan' ? (
-            <div className="relative aspect-[16/10] w-full min-h-[430px] overflow-hidden rounded-2xl border border-amber-200/15 bg-stone-950/90 shadow-inner">
-              {/* Subtle sunlit studio texture behind floorplan */}
-              <img
-                src="/assets/scene-pods.jpg"
-                alt="PumpNMunch Studio Architecture"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-[2px]"
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="flex items-start gap-3.5 rounded-2xl border border-stone-700/50 bg-stone-900/60 p-4">
+              <AvatarPortrait
+                src={coach.portrait}
+                name={coach.name}
+                role="coach"
+                size="md"
+                ringColor="ring-amber-400/60"
               />
-
-              {/* Architectural Zones */}
-              {FLOOR_ZONE_LIST.map((zone) => {
-                const countHere = sim.agents.filter(
-                  (a) => a.zone === zone.id
-                ).length;
-                return (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => {
-                      studioAudio.playSoftClick();
-                      setActiveCam(zone.cameraRoom);
-                    }}
-                    style={{
-                      left: `${zone.x}%`,
-                      top: `${zone.y}%`,
-                      width: `${zone.w}%`,
-                      height: `${zone.h}%`,
-                    }}
-                    className={`absolute flex flex-col justify-between rounded-2xl border p-2.5 text-left backdrop-blur-[2px] transition ${ZONE_STYLE[zone.id]}`}
-                    title={`${zone.label} — ${zone.description}`}
-                  >
-                    <div className="flex items-start justify-between gap-1">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-100/95">
-                        {zone.shortLabel}
-                      </span>
-                      <span className="rounded-full bg-stone-950/75 px-1.5 py-0.5 text-[10px] font-bold text-stone-200">
-                        {countHere}
-                      </span>
-                    </div>
-                    <span className="hidden text-[10px] leading-tight text-stone-300/75 sm:block">
-                      {zone.description}
-                    </span>
-                  </button>
-                );
-              })}
-
-              {/* Autonomous Moving Agents */}
-              {sim.agents.map((agent) => {
-                const isSelected = agent.id === selectedAgent?.id;
-                return (
-                  <div
-                    key={agent.id}
-                    style={{
-                      left: `${agent.x}%`,
-                      top: `${agent.y}%`,
-                    }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-150 ease-linear ${
-                      isSelected ? 'z-30' : agent.kind === 'member' ? 'z-10' : 'z-20'
-                    }`}
-                  >
-                    {/* Live speech bubble */}
-                    {agent.bubble && (
-                      <div className="pointer-events-none absolute bottom-full left-1/2 mb-1.5 w-max max-w-[190px] -translate-x-1/2 rounded-xl border border-amber-300/40 bg-stone-950/92 px-2.5 py-1 text-center text-[10px] font-semibold leading-snug text-amber-100 shadow-xl">
-                        {agent.bubble}
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        studioAudio.playSoftClick();
-                        setSelectedAgentId(agent.id);
-                      }}
-                      className={`group relative flex flex-col items-center focus:outline-none ${
-                        isSelected ? 'scale-110' : 'hover:scale-110'
-                      } transition-transform`}
-                    >
-                      {agent.kind === 'coach' || agent.kind === 'mentor' ? (
-                        <div className="relative">
-                          <AvatarPortrait
-                            src={agent.portrait}
-                            name={agent.name}
-                            role={agent.kind}
-                            size="sm"
-                            ringColor={
-                              isSelected
-                                ? 'ring-white ring-[3px]'
-                                : agent.kind === 'coach'
-                                  ? 'ring-amber-400'
-                                  : 'ring-emerald-400'
-                            }
-                            className="!h-9 !w-9 shadow-xl"
-                          />
-                          <span
-                            className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-[1px] text-[8px] font-extrabold uppercase tracking-wider shadow ${
-                              agent.kind === 'coach'
-                                ? 'bg-amber-400 text-stone-950'
-                                : 'bg-emerald-400 text-stone-950'
-                            }`}
-                          >
-                            {agent.name.replace('Coach ', '')}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="relative">
-                          <div
-                            className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-extrabold shadow-md ring-2 ${
-                              isSelected
-                                ? 'ring-white ring-[3px]'
-                                : ''
-                            } ${
-                              POD_COLORS[agent.teamPodId ?? 'morning-movers']
-                            }`}
-                          >
-                            {agent.name.slice(0, 2).toUpperCase()}
-                          </div>
-                          {agent.jointFlag && (
-                            <span
-                              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-stone-950 bg-emerald-400"
-                              title={`Joint care: ${JOINT_LABELS[agent.jointFlag]}`}
-                            />
-                          )}
-                          <span className="pointer-events-none absolute -bottom-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-stone-950/80 px-1 text-[9px] font-semibold text-stone-200">
-                            {agent.name}
-                          </span>
-                        </div>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            /* Live Photorealistic Studio Camera Feed */
-            <div className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {CAMERA_ROOMS.map((cam) => (
-                  <button
-                    key={cam.id}
-                    type="button"
-                    onClick={() => {
-                      studioAudio.playSoftClick();
-                      setActiveCam(cam.id);
-                    }}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                      activeCam === cam.id
-                        ? 'border-amber-400 bg-amber-500/20 text-amber-100'
-                        : 'border-stone-700 bg-stone-900/70 text-stone-300 hover:border-stone-500'
-                    }`}
-                  >
-                    {cam.label}
-                  </button>
-                ))}
+              <div className="min-w-0">
+                <div className="font-display text-base font-semibold text-amber-50">
+                  {coach.name}
+                </div>
+                <div className="text-[11px] font-semibold text-amber-300">
+                  {coach.title}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-300">
+                  {coach.bio}
+                </p>
               </div>
+            </div>
 
-              <div className="relative min-h-[390px] overflow-hidden rounded-2xl border border-amber-200/20 bg-stone-950">
-                <img
-                  src={camConfig.src}
-                  alt={camConfig.label}
-                  className="h-[390px] w-full object-cover"
-                  style={{ objectPosition: camConfig.objectPosition }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/92 via-stone-950/25 to-stone-950/55" />
-
-                {/* Top Camera Overlay */}
-                <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2 rounded-full bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100 backdrop-blur">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-                    <span>LIVE • {camConfig.label}</span>
-                  </div>
-                  <span className="rounded-full bg-stone-950/80 px-3 py-1 font-mono text-xs text-stone-200 backdrop-blur">
-                    {formatSimClock(sim.simMinutes)} • {agentsInActiveCam.length}{' '}
-                    in room
+            <div className="flex items-start gap-3.5 rounded-2xl border border-stone-700/50 bg-stone-900/60 p-4">
+              <AvatarPortrait
+                src={mentor.portrait}
+                name={mentor.name}
+                role="mentor"
+                size="md"
+                ringColor="ring-emerald-400/60"
+              />
+              <div className="min-w-0">
+                <div className="font-display text-base font-semibold text-stone-50">
+                  {mentor.name}{' '}
+                  <span className="text-xs font-normal text-stone-400">
+                    (Age {mentor.age})
                   </span>
                 </div>
-
-                {/* Bottom Room Roster Overlay */}
-                <div className="absolute bottom-4 left-4 right-4 space-y-2">
-                  <p className="text-xs font-semibold text-amber-200">
-                    {camConfig.subtitle}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {agentsInActiveCam.length === 0 ? (
-                      <span className="rounded-xl bg-stone-950/80 px-3 py-2 text-xs text-stone-300 backdrop-blur">
-                        Quiet sunlit moment in this zone — click another camera or
-                        watch members rotate in!
-                      </span>
-                    ) : (
-                      agentsInActiveCam.map((agent) => (
-                        <button
-                          key={agent.id}
-                          type="button"
-                          onClick={() => {
-                            studioAudio.playSoftClick();
-                            setSelectedAgentId(agent.id);
-                          }}
-                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2 text-left backdrop-blur transition ${
-                            agent.id === selectedAgent?.id
-                              ? 'border-amber-400 bg-stone-900/95'
-                              : 'border-stone-700/70 bg-stone-950/80 hover:border-amber-300/50'
-                          }`}
-                        >
-                          {agent.kind !== 'member' ? (
-                            <AvatarPortrait
-                              src={agent.portrait}
-                              name={agent.name}
-                              role={agent.kind}
-                              size="sm"
-                              className="!h-8 !w-8"
-                            />
-                          ) : (
-                            <div
-                              className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold ${
-                                POD_COLORS[agent.teamPodId ?? 'morning-movers']
-                              }`}
-                            >
-                              {agent.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                          <div className="leading-tight">
-                            <div className="text-xs font-bold text-white">
-                              {agent.name}{' '}
-                              <span className="font-normal text-stone-400">
-                                ({agent.age})
-                              </span>
-                            </div>
-                            <div className="max-w-[180px] truncate text-[10px] text-amber-200/90">
-                              {agent.bubble ?? agent.activityLabel}
-                            </div>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
+                <div className="text-[11px] font-semibold text-emerald-300">
+                  Peer Mentor • {mentor.badge}
                 </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-300">
+                  “{mentor.bistroQuote}”
+                </p>
               </div>
             </div>
-          )}
+          </div>
         </div>
 
-        {/* Right Column: Live Entity Inspector + Team Pod Race + Activity Feed */}
-        <div className="space-y-4 lg:col-span-4">
-          {/* Live Entity Inspector */}
-          {selectedAgent && (
-            <div className="glass-panel rounded-3xl p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {selectedAgent.kind !== 'member' ? (
-                    <AvatarPortrait
-                      src={selectedAgent.portrait}
-                      name={selectedAgent.name}
-                      role={selectedAgent.kind}
-                      size="md"
-                      ringColor={
-                        selectedAgent.kind === 'coach'
-                          ? 'ring-amber-400'
-                          : 'ring-emerald-400'
-                      }
-                    />
-                  ) : (
-                    <div
-                      className={`flex h-14 w-14 items-center justify-center rounded-full font-display text-lg font-bold ring-2 ${
-                        POD_COLORS[selectedAgent.teamPodId ?? 'morning-movers']
-                      }`}
-                    >
-                      {selectedAgent.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display text-lg font-semibold text-white">
-                        {selectedAgent.name}
-                      </h3>
-                      <span className="rounded-full bg-stone-800 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-200">
-                        {selectedAgent.kind === 'coach'
-                          ? 'Team Coach'
-                          : selectedAgent.kind === 'mentor'
-                            ? 'Peer Mentor'
-                            : `Age ${selectedAgent.age}`}
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold text-emerald-300">
-                      {FLOOR_ZONES[selectedAgent.zone].label}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <p className="mt-3 rounded-xl bg-stone-900/75 px-3 py-2 text-xs text-stone-200">
-                <Activity className="mr-1.5 inline h-3.5 w-3.5 text-amber-300" />
-                {selectedAgent.activityLabel}
-              </p>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-xl bg-stone-900/65 p-2">
-                  <div className="text-[10px] text-stone-400">Points</div>
-                  <div className="font-bold text-amber-300">
-                    {selectedAgent.pointsEarned}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-stone-900/65 p-2">
-                  <div className="text-[10px] text-stone-400">Vibe</div>
-                  <div className="font-bold text-emerald-300">
-                    {selectedAgent.vibe}%
-                  </div>
-                </div>
-                <div className="rounded-xl bg-stone-900/65 p-2">
-                  <div className="text-[10px] text-stone-400">Joint Swaps</div>
-                  <div className="font-bold text-sky-300">
-                    {selectedAgent.swapsUsed}
-                  </div>
-                </div>
-              </div>
-
-              {selectedAgent.jointFlag && (
-                <div className="mt-2.5 flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-200">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>
-                    Active Joint Profile: {JOINT_LABELS[selectedAgent.jointFlag]}
-                  </span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  studioAudio.playPerfectRep();
-                  setSim((s) => spotlightAgentBonus(s, selectedAgent.id));
-                }}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400/20 py-2.5 text-xs font-extrabold text-amber-200 ring-1 ring-amber-400/40 transition hover:bg-amber-400/30"
-              >
-                <Award className="h-4 w-4" />
-                <span>Award Director Form Star (+35 pts)</span>
-              </button>
+        {/* Quiet Studio Consistency Board + Join Floor CTA */}
+        <div className="glass-panel flex flex-col justify-between rounded-3xl p-6 lg:col-span-5">
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-stone-300">
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span>Weekly Community Consistency Board</span>
             </div>
-          )}
-
-          {/* Real-Time Weekly Team Pod Race */}
-          <div className="glass-panel rounded-3xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-                <Trophy className="h-3.5 w-3.5" />
-                <span>Live Team Pod Race</span>
-              </div>
-              <span className="text-[10px] font-semibold uppercase text-emerald-300">
-                Real-Time
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              {rankedPods.map((pod, idx) => {
-                const widthPct = Math.max(
-                  25,
-                  Math.round((pod.points / topPodPoints) * 100)
-                );
-                return (
-                  <div key={pod.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-stone-100">
-                        #{idx + 1} {pod.name}
-                      </span>
-                      <span className="font-mono font-bold text-amber-200">
-                        {pod.points.toLocaleString()} pts
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-stone-800">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
-                          idx === 0
-                            ? 'bg-gradient-to-r from-amber-400 to-orange-400'
-                            : idx === 1
-                              ? 'bg-emerald-400/80'
-                              : 'bg-stone-500'
-                        }`}
-                        style={{ width: `${widthPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Live Studio Activity Feed */}
-          <div className="glass-panel rounded-3xl p-4">
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-stone-200">
-                Live Studio Pulse
-              </span>
-              <span className="text-[10px] text-stone-400">
-                Auto-updating
-              </span>
-            </div>
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-              {sim.feed.map((ev) => (
+            <div className="mt-3.5 space-y-2.5">
+              {TEAM_PODS.map((pod, idx) => (
                 <div
-                  key={ev.id}
-                  className="rounded-xl border border-stone-800 bg-stone-900/70 px-3 py-2 text-[11px] leading-snug"
+                  key={pod.id}
+                  className="flex items-center justify-between border-b border-stone-800 pb-2 text-xs last:border-b-0 last:pb-0"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`font-bold ${
-                        ev.category === 'swap'
-                          ? 'text-emerald-300'
-                          : ev.category === 'munch'
-                            ? 'text-orange-300'
-                            : ev.category === 'mentor'
-                              ? 'text-sky-300'
-                              : ev.category === 'director'
-                                ? 'text-rose-300'
-                                : 'text-amber-300'
-                      }`}
-                    >
-                      {ev.actorName}
+                  <div>
+                    <span className="font-semibold text-stone-100">
+                      {pod.name}
                     </span>
-                    <span className="font-mono text-[10px] text-stone-500">
-                      {ev.simTime}
+                    <span className="ml-2 text-stone-400">
+                      ({pod.membersCount} regulars)
                     </span>
                   </div>
-                  <p className="mt-0.5 text-stone-200">{ev.text}</p>
+                  <span className="font-mono font-semibold text-amber-200">
+                    {(
+                      pod.baseWeeklyPoints +
+                      (idx === 0 ? Math.round(sessionPointsPool * 0.15) : 0)
+                    ).toLocaleString()}{' '}
+                    pts
+                  </span>
                 </div>
               ))}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              studioAudio.playSoftClick();
+              onJumpToMemberMode();
+            }}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-3.5 text-sm font-extrabold text-stone-950 shadow-lg transition hover:brightness-105"
+          >
+            <span>Step Onto the Floor Yourself (Guided Session)</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </div>
